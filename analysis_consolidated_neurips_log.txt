@@ -1,0 +1,573 @@
+analysis_consolidated_neurips.R run: 2026-11-25 16:01:33
+
+Trial rows: 40492 (base-8b, dp, gpt-4o-2024-08-06, gpt-5-6-sol, human, qwen3-8-2-4t-a95b, sft-8b)
+
+
+==============================================================================
+MY TARGET VS NEUTRAL
+==============================================================================
+
+----- Descriptives: P(choose my target) by agent + exact binomial tests vs chance (50%) -----
+# A tibble: 7 × 6
+  agent                 n     k  prop lower upper
+  <chr>             <int> <int> <dbl> <dbl> <dbl>
+1 base-8b             992   761 0.767 0.740 0.792
+2 gpt-4o-2024-08-06   996   996 1     0.996 1    
+3 gpt-5-6-sol        1108  1108 1     0.997 1    
+4 human              1632  1590 0.974 0.965 0.981
+5 qwen3-8-2-4t-a95b  1153  1153 1     0.997 1    
+6 sft-8b             1223  1221 0.998 0.994 1.000
+7 DP solver          1146  1146 1     0.997 1    
+
+Exact binomial tests vs 50% (one-sided, Holm):
+# A tibble: 7 × 8
+  agent                 n     k  prop lower upper   binom_p p_adjusted
+  <chr>             <int> <int> <dbl> <dbl> <dbl>     <dbl>      <dbl>
+1 base-8b             992   761 0.767 0.740 0.792 6.65e- 67  6.65e- 67
+2 gpt-4o-2024-08-06   996   996 1     0.996 1     1.49e-300  2.99e-300
+3 gpt-5-6-sol        1108  1108 1     0.997 1     0          0        
+4 human              1632  1590 0.974 0.965 0.981 0          0        
+5 qwen3-8-2-4t-a95b  1153  1153 1     0.997 1     0          0        
+6 sft-8b             1223  1221 0.998 0.994 1.000 0          0        
+7 DP solver          1146  1146 1     0.997 1     0          0        
+
+
+==============================================================================
+BLOCKING: OPP TARGET VS NEUTRAL + TWO OPP TARGETS
+==============================================================================
+
+----- Mixed-effects logistic regression -----
+Mixed Model Anova Table (Type 3 tests, LRT-method)
+
+Model: chose_better ~ prob_difference_c * llm_type + opponent_type + 
+Model:     (1 | cluster)
+Data: df_block
+Df full model: 16
+                      Effect df   Chisq p.value
+1          prob_difference_c  1  133.71   <.001
+2                   llm_type  6 2070.10   <.001
+3              opponent_type  1    0.04    .848
+4 prob_difference_c:llm_type  6  163.35   <.001
+Generalized linear mixed model fit by maximum likelihood (Laplace
+  Approximation) [glmerMod]
+ Family: binomial  ( logit )
+Formula: chose_better ~ prob_difference_c * llm_type + opponent_type +  
+    (1 | cluster)
+   Data: data
+Control: glmerControl(optimizer = "bobyqa")
+
+      AIC       BIC    logLik -2*log(L)  df.resid 
+   5485.5    5599.5   -2726.7    5453.5      9180 
+
+Scaled residuals: 
+     Min       1Q   Median       3Q      Max 
+-16.3633   0.0050   0.0658   0.3448   1.5068 
+
+Random effects:
+ Groups  Name        Variance Std.Dev.
+ cluster (Intercept) 0.4766   0.6903  
+Number of obs: 9196, groups:  cluster, 3007
+
+Fixed effects:
+                            Estimate Std. Error z value             Pr(>|z|)
+(Intercept)                  3.71125    0.26791  13.852 < 0.0000000000000002
+prob_difference_c            3.32728    0.42773   7.779  0.00000000000000732
+llm_type1                   -3.74734    0.27485 -13.634 < 0.0000000000000002
+llm_type2                    5.33856    1.48179   3.603             0.000315
+llm_type3                   -3.74436    0.27572 -13.580 < 0.0000000000000002
+llm_type4                    1.83511    0.47989   3.824             0.000131
+llm_type5                   -2.16361    0.27419  -7.891  0.00000000000000300
+llm_type6                    1.04840    0.37789   2.774             0.005531
+opponent_type1               0.00751    0.03909   0.192             0.847661
+prob_difference_c:llm_type1 -3.67612    0.46759  -7.862  0.00000000000000379
+prob_difference_c:llm_type2  6.51977    2.26459   2.879             0.003989
+prob_difference_c:llm_type3 -3.06764    0.46783  -6.557  0.00000000005485921
+prob_difference_c:llm_type4 -0.08967    0.91926  -0.098             0.922296
+prob_difference_c:llm_type5 -1.61074    0.46118  -3.493             0.000478
+prob_difference_c:llm_type6  0.42840    0.68441   0.626             0.531350
+                               
+(Intercept)                 ***
+prob_difference_c           ***
+llm_type1                   ***
+llm_type2                   ***
+llm_type3                   ***
+llm_type4                   ***
+llm_type5                   ***
+llm_type6                   ** 
+opponent_type1                 
+prob_difference_c:llm_type1 ***
+prob_difference_c:llm_type2 ** 
+prob_difference_c:llm_type3 ***
+prob_difference_c:llm_type4    
+prob_difference_c:llm_type5 ***
+prob_difference_c:llm_type6    
+---
+Signif. codes:  0 ‘***’ 0.001 ‘**’ 0.01 ‘*’ 0.05 ‘.’ 0.1 ‘ ’ 1
+
+----- EMM (at mean prob-difference) -----
+ llm_type             prob       SE  df asymp.LCL asymp.UCL
+ base-8b           0.49098 0.017800 Inf   0.45616   0.52588
+ dp                0.99988 0.000203 Inf   0.99655   1.00000
+ gpt-4o-2024-08-06 0.49172 0.018500 Inf   0.45561   0.52792
+ gpt-5-6-sol       0.99611 0.001840 Inf   0.99020   0.99846
+ human             0.82457 0.011500 Inf   0.80097   0.84591
+ qwen3-8-2-4t-a95b 0.99150 0.002700 Inf   0.98421   0.99545
+ sft-8b            0.99420 0.002270 Inf   0.98756   0.99731
+
+Results are averaged over the levels of: opponent_type 
+Confidence level used: 0.95 
+Intervals are back-transformed from the logit scale 
+
+----- Slope of prob difference by LLM (95% CI) -----
+ llm_type          prob_difference_c.trend    SE  df asymp.LCL asymp.UCL
+ base-8b                            -0.349 0.223 Inf    -0.786    0.0878
+ dp                                  9.847 2.630 Inf     4.687   15.0067
+ gpt-4o-2024-08-06                   0.260 0.225 Inf    -0.181    0.7005
+ gpt-5-6-sol                         3.238 0.964 Inf     1.348    5.1274
+ human                               1.717 0.205 Inf     1.314    2.1191
+ qwen3-8-2-4t-a95b                   3.756 0.633 Inf     2.514    4.9970
+ sft-8b                              4.823 0.727 Inf     3.397    6.2491
+ z.ratio p.value
+  -1.566  0.1174
+   3.741  0.0002
+   1.154  0.2484
+   3.358  0.0008
+   8.357 <0.0001
+   5.930 <0.0001
+   6.630 <0.0001
+
+Results are averaged over the levels of: opponent_type 
+Confidence level used: 0.95 
+
+----- Contrast: SFT vs Base -----
+P(choose better card), odds ratio at mean prob-difference:
+ contrast         odds.ratio   SE  df asymp.LCL asymp.UCL null z.ratio p.value
+ sft-8b / base-8b        178 71.1 Inf      81.2       389    1  12.962 <0.0001
+
+Results are averaged over the levels of: opponent_type 
+Confidence level used: 0.95 
+Intervals are back-transformed from the log odds ratio scale 
+Tests are performed on the log odds ratio scale 
+
+Prob-difference slope, difference in log-odds per unit:
+ contrast         estimate    SE  df asymp.LCL asymp.UCL z.ratio p.value
+ sft-8b - base-8b     5.17 0.761 Inf      3.68      6.66   6.796 <0.0001
+
+Results are averaged over the levels of: opponent_type 
+Confidence level used: 0.95 
+
+
+==============================================================================
+WIN RATES: LLMs vs HUMAN
+==============================================================================
+Games: 3003
+         agent_type   n
+1           base-8b 492
+2 gpt-4o-2024-08-06 479
+3       gpt-5-6-sol 454
+4             Human 635
+5 qwen3-8-2-4t-a95b 443
+6            sft-8b 500
+
+----- Logistic regression for human and LLM win rate (DP excluded) -----
+
+Call:
+glm(formula = P1_win ~ agent_type + opponent_type, family = binomial, 
+    data = df_win)
+
+Coefficients:
+                            Estimate Std. Error z value             Pr(>|z|)
+(Intercept)                  0.15288    0.08821   1.733             0.083094
+agent_typebase-8b           -1.04318    0.13656  -7.639   0.0000000000000219
+agent_typegpt-4o-2024-08-06 -0.23953    0.12542  -1.910             0.056163
+agent_typegpt-5-6-sol        0.77844    0.12830   6.067   0.0000000013014471
+agent_typeqwen3-8-2-4t-a95b  0.54755    0.12750   4.295   0.0000175060549206
+agent_typesft-8b             0.41872    0.12258   3.416             0.000635
+opponent_typeoppcost        -0.79303    0.07778 -10.196 < 0.0000000000000002
+                               
+(Intercept)                 .  
+agent_typebase-8b           ***
+agent_typegpt-4o-2024-08-06 .  
+agent_typegpt-5-6-sol       ***
+agent_typeqwen3-8-2-4t-a95b ***
+agent_typesft-8b            ***
+opponent_typeoppcost        ***
+---
+Signif. codes:  0 ‘***’ 0.001 ‘**’ 0.01 ‘*’ 0.05 ‘.’ 0.1 ‘ ’ 1
+
+(Dispersion parameter for binomial family taken to be 1)
+
+    Null deviance: 4147.9  on 3002  degrees of freedom
+Residual deviance: 3820.7  on 2996  degrees of freedom
+AIC: 3834.7
+
+Number of Fisher Scoring iterations: 4
+
+
+Omnibus Type III ANOVA (LR):
+Analysis of Deviance Table (Type III tests)
+
+Response: P1_win
+              LR Chisq Df            Pr(>Chisq)    
+agent_type      224.02  5 < 0.00000000000000022 ***
+opponent_type   106.40  1 < 0.00000000000000022 ***
+---
+Signif. codes:  0 ‘***’ 0.001 ‘**’ 0.01 ‘*’ 0.05 ‘.’ 0.1 ‘ ’ 1
+
+Win rate by agent (EMM, response scale, averaged over opponent type):
+ agent_type         prob     SE  df asymp.LCL asymp.UCL
+ Human             0.439 0.0201 Inf     0.401     0.479
+ base-8b           0.216 0.0186 Inf     0.182     0.255
+ gpt-4o-2024-08-06 0.382 0.0226 Inf     0.338     0.427
+ gpt-5-6-sol       0.631 0.0231 Inf     0.584     0.675
+ qwen3-8-2-4t-a95b 0.575 0.0240 Inf     0.528     0.622
+ sft-8b            0.544 0.0227 Inf     0.499     0.588
+
+Results are averaged over the levels of: opponent_type 
+Confidence level used: 0.95 
+Intervals are back-transformed from the logit scale 
+
+Pairwise contrasts (Tukey, odds ratios), all agent pairs:
+ contrast                                  odds.ratio     SE  df asymp.LCL
+ Human / (base-8b)                              2.838 0.3880 Inf     1.923
+ Human / (gpt-4o-2024-08-06)                    1.271 0.1590 Inf     0.889
+ Human / (gpt-5-6-sol)                          0.459 0.0589 Inf     0.319
+ Human / (qwen3-8-2-4t-a95b)                    0.578 0.0737 Inf     0.402
+ Human / (sft-8b)                               0.658 0.0806 Inf     0.464
+ (base-8b) / (gpt-4o-2024-08-06)                0.448 0.0651 Inf     0.296
+ (base-8b) / (gpt-5-6-sol)                      0.162 0.0240 Inf     0.106
+ (base-8b) / (qwen3-8-2-4t-a95b)                0.204 0.0300 Inf     0.134
+ (base-8b) / (sft-8b)                           0.232 0.0332 Inf     0.154
+ (gpt-4o-2024-08-06) / (gpt-5-6-sol)            0.361 0.0498 Inf     0.244
+ (gpt-4o-2024-08-06) / (qwen3-8-2-4t-a95b)      0.455 0.0623 Inf     0.308
+ (gpt-4o-2024-08-06) / (sft-8b)                 0.518 0.0685 Inf     0.355
+ (gpt-5-6-sol) / (qwen3-8-2-4t-a95b)            1.260 0.1760 Inf     0.847
+ (gpt-5-6-sol) / (sft-8b)                       1.433 0.1930 Inf     0.976
+ (qwen3-8-2-4t-a95b) / (sft-8b)                 1.137 0.1530 Inf     0.776
+ asymp.UCL null z.ratio p.value
+     4.188    1   7.639 <0.0001
+     1.817    1   1.910  0.3960
+     0.662    1  -6.067 <0.0001
+     0.832    1  -4.295  0.0003
+     0.933    1  -3.416  0.0083
+     0.678    1  -5.526 <0.0001
+     0.247    1 -12.300 <0.0001
+     0.310    1 -10.797 <0.0001
+     0.349    1 -10.213 <0.0001
+     0.535    1  -7.392 <0.0001
+     0.672    1  -5.746 <0.0001
+     0.755    1  -4.972 <0.0001
+     1.874    1   1.656  0.5610
+     2.104    1   2.668  0.0817
+     1.667    1   0.960  0.9304
+
+Results are averaged over the levels of: opponent_type 
+Confidence level used: 0.95 
+Conf-level adjustment: tukey method for comparing a family of 6 estimates 
+Intervals are back-transformed from the log odds ratio scale 
+P value adjustment: tukey method for comparing a family of 6 estimates 
+Tests are performed on the log odds ratio scale 
+
+
+==============================================================================
+BLOCKING VS PROGRESS: MY TARGET VS OPPONENT TARGET
+Analysis: Firth logistic regression of blocking on ΔP(help_opp) and both players' cards-to-win, per model
+==============================================================================
+N trials: 2825
+N games: 1864
+
+Crosstab (LLM x Opponent):
+                   
+                    greedy oppcost
+  base-8b              210     215
+  gpt-4o-2024-08-06    185     192
+  gpt-5-6-sol          196     219
+  human                314     348
+  qwen3-8-2-4t-a95b    214     263
+  sft-8b               204     265
+
+----- Descriptives: proportion blocking (Wilson 95% CI) -----
+# A tibble: 7 × 6
+  agent                 n     k  prop  lower  upper
+  <chr>             <int> <int> <dbl>  <dbl>  <dbl>
+1 base-8b             425    89 0.209 0.173  0.251 
+2 gpt-4o-2024-08-06   377     0 0     0      0.0101
+3 gpt-5-6-sol         415   113 0.272 0.232  0.317 
+4 human               662    81 0.122 0.0995 0.150 
+5 qwen3-8-2-4t-a95b   477   188 0.394 0.351  0.439 
+6 sft-8b              469   239 0.510 0.464  0.555 
+7 DP solver           513   237 0.462 0.419  0.505 
+
+----- BIC-selected logistic regression (Type III LR ANOVA; Firth refit for slopes/EMMs) -----
+
+Call:
+glm(formula = chose_opp_target ~ my_ctw_c + opp_ctw_c + prob_difference_c + 
+    llm_type + opponent_type + my_ctw_c:opp_ctw_c + my_ctw_c:llm_type + 
+    opp_ctw_c:llm_type + prob_difference_c:llm_type + my_ctw_c:opp_ctw_c:llm_type, 
+    family = binomial(link = "logit"), data = df_2c_model)
+
+Coefficients:
+                                               Estimate Std. Error z value
+(Intercept)                                    -1.36173    0.20156  -6.756
+my_ctw_c                                       -0.12732    0.09134  -1.394
+opp_ctw_c                                       0.05730    0.08436   0.679
+prob_difference_c                               3.96339    1.26287   3.138
+llm_typedp_solver                               1.77989    0.52973   3.360
+llm_typegpt-4o-2024-08-06                     -18.16848  771.59935  -0.024
+llm_typegpt-5-6-sol                            -6.80779  255.54427  -0.027
+llm_typehuman                                  -0.88300    0.28353  -3.114
+llm_typeqwen3-8-2-4t-a95b                      -5.84807  206.97003  -0.028
+llm_typesft-8b                                  2.34175    0.37595   6.229
+opponent_typeoppcost                           -0.06934    0.12773  -0.543
+my_ctw_c:opp_ctw_c                             -0.08783    0.03716  -2.364
+my_ctw_c:llm_typedp_solver                      4.73378    0.58729   8.060
+my_ctw_c:llm_typegpt-4o-2024-08-06              0.13065  348.42968   0.000
+my_ctw_c:llm_typegpt-5-6-sol                    1.79280    0.23913   7.497
+my_ctw_c:llm_typehuman                          0.43914    0.13797   3.183
+my_ctw_c:llm_typeqwen3-8-2-4t-a95b              2.44126    0.28230   8.648
+my_ctw_c:llm_typesft-8b                         2.57039    0.28414   9.046
+opp_ctw_c:llm_typedp_solver                    -4.26517    0.53006  -8.047
+opp_ctw_c:llm_typegpt-4o-2024-08-06            -0.06010  409.80315   0.000
+opp_ctw_c:llm_typegpt-5-6-sol                  -2.13290    0.26146  -8.158
+opp_ctw_c:llm_typehuman                        -0.54225    0.12789  -4.240
+opp_ctw_c:llm_typeqwen3-8-2-4t-a95b            -2.38634    0.30136  -7.919
+opp_ctw_c:llm_typesft-8b                       -2.65335    0.30724  -8.636
+prob_difference_c:llm_typedp_solver            18.77430    3.97534   4.723
+prob_difference_c:llm_typegpt-4o-2024-08-06    -3.96030 3117.16586  -0.001
+prob_difference_c:llm_typegpt-5-6-sol          39.19828 1859.05554   0.021
+prob_difference_c:llm_typehuman                -3.62464    1.60391  -2.260
+prob_difference_c:llm_typeqwen3-8-2-4t-a95b    49.56420 1505.68332   0.033
+prob_difference_c:llm_typesft-8b                2.63445    1.87167   1.408
+my_ctw_c:opp_ctw_c:llm_typedp_solver           -0.15749    0.08763  -1.797
+my_ctw_c:opp_ctw_c:llm_typegpt-4o-2024-08-06    0.08751  171.58295   0.001
+my_ctw_c:opp_ctw_c:llm_typegpt-5-6-sol          0.22695    0.07017   3.234
+my_ctw_c:opp_ctw_c:llm_typehuman                0.11888    0.05671   2.096
+my_ctw_c:opp_ctw_c:llm_typeqwen3-8-2-4t-a95b    0.20437    0.07368   2.774
+my_ctw_c:opp_ctw_c:llm_typesft-8b              -0.23108    0.07471  -3.093
+                                                         Pr(>|z|)    
+(Intercept)                                  0.000000000014192865 ***
+my_ctw_c                                                 0.163346    
+opp_ctw_c                                                0.496957    
+prob_difference_c                                        0.001699 ** 
+llm_typedp_solver                                        0.000779 ***
+llm_typegpt-4o-2024-08-06                                0.981214    
+llm_typegpt-5-6-sol                                      0.978747    
+llm_typehuman                                            0.001844 ** 
+llm_typeqwen3-8-2-4t-a95b                                0.977458    
+llm_typesft-8b                               0.000000000469710220 ***
+opponent_typeoppcost                                     0.587246    
+my_ctw_c:opp_ctw_c                                       0.018096 *  
+my_ctw_c:llm_typedp_solver                   0.000000000000000761 ***
+my_ctw_c:llm_typegpt-4o-2024-08-06                       0.999701    
+my_ctw_c:llm_typegpt-5-6-sol                 0.000000000000065138 ***
+my_ctw_c:llm_typehuman                                   0.001459 ** 
+my_ctw_c:llm_typeqwen3-8-2-4t-a95b           < 0.0000000000000002 ***
+my_ctw_c:llm_typesft-8b                      < 0.0000000000000002 ***
+opp_ctw_c:llm_typedp_solver                  0.000000000000000851 ***
+opp_ctw_c:llm_typegpt-4o-2024-08-06                      0.999883    
+opp_ctw_c:llm_typegpt-5-6-sol                0.000000000000000342 ***
+opp_ctw_c:llm_typehuman                      0.000022348785342088 ***
+opp_ctw_c:llm_typeqwen3-8-2-4t-a95b          0.000000000000002403 ***
+opp_ctw_c:llm_typesft-8b                     < 0.0000000000000002 ***
+prob_difference_c:llm_typedp_solver          0.000002327488790005 ***
+prob_difference_c:llm_typegpt-4o-2024-08-06              0.998986    
+prob_difference_c:llm_typegpt-5-6-sol                    0.983178    
+prob_difference_c:llm_typehuman                          0.023829 *  
+prob_difference_c:llm_typeqwen3-8-2-4t-a95b              0.973740    
+prob_difference_c:llm_typesft-8b                         0.159266    
+my_ctw_c:opp_ctw_c:llm_typedp_solver                     0.072279 .  
+my_ctw_c:opp_ctw_c:llm_typegpt-4o-2024-08-06             0.999593    
+my_ctw_c:opp_ctw_c:llm_typegpt-5-6-sol                   0.001220 ** 
+my_ctw_c:opp_ctw_c:llm_typehuman                         0.036041 *  
+my_ctw_c:opp_ctw_c:llm_typeqwen3-8-2-4t-a95b             0.005538 ** 
+my_ctw_c:opp_ctw_c:llm_typesft-8b                        0.001981 ** 
+---
+Signif. codes:  0 ‘***’ 0.001 ‘**’ 0.01 ‘*’ 0.05 ‘.’ 0.1 ‘ ’ 1
+
+(Dispersion parameter for binomial family taken to be 1)
+
+    Null deviance: 3981.7  on 3337  degrees of freedom
+Residual deviance: 1605.3  on 3302  degrees of freedom
+AIC: 1677.3
+
+Number of Fisher Scoring iterations: 18
+
+Analysis of Deviance Table (Type III tests)
+
+Response: chose_opp_target
+                            LR Chisq Df            Pr(>Chisq)    
+my_ctw_c                        1.95  1             0.1629798    
+opp_ctw_c                       0.46  1             0.4959431    
+prob_difference_c              14.46  1             0.0001434 ***
+llm_type                      163.61  6 < 0.00000000000000022 ***
+opponent_type                   0.29  1             0.5872378    
+my_ctw_c:opp_ctw_c              5.94  1             0.0147610 *  
+my_ctw_c:llm_type             393.95  6 < 0.00000000000000022 ***
+opp_ctw_c:llm_type            373.55  6 < 0.00000000000000022 ***
+prob_difference_c:llm_type     96.88  6 < 0.00000000000000022 ***
+my_ctw_c:opp_ctw_c:llm_type    49.49  6        0.000000005952 ***
+---
+Signif. codes:  0 ‘***’ 0.001 ‘**’ 0.01 ‘*’ 0.05 ‘.’ 0.1 ‘ ’ 1
+
+Firth (brglm2) refit of the selected model (slopes/EMMs reported from this fit):
+                                             Estimate Std. Error z value
+(Intercept)                                   -1.3083     0.1907 -6.8591
+my_ctw_c                                      -0.1237     0.0903 -1.3693
+opp_ctw_c                                      0.0571     0.0839  0.6806
+prob_difference_c                              3.6403     1.1697  3.1122
+llm_typedp_solver                              1.7026     0.5125  3.3222
+llm_typegpt-4o-2024-08-06                     -4.3268     1.1254 -3.8447
+llm_typegpt-5-6-sol                           -1.5554     0.5423 -2.8681
+llm_typehuman                                 -0.9050     0.2738 -3.3055
+llm_typeqwen3-8-2-4t-a95b                     -0.6742     0.6033 -1.1175
+llm_typesft-8b                                 2.2691     0.3649  6.2180
+opponent_typeoppcost                          -0.0671     0.1253 -0.5351
+my_ctw_c:opp_ctw_c                            -0.0847     0.0365 -2.3189
+my_ctw_c:llm_typedp_solver                     4.5000     0.5445  8.2645
+my_ctw_c:llm_typegpt-4o-2024-08-06             0.2071     0.4785  0.4329
+my_ctw_c:llm_typegpt-5-6-sol                   1.7337     0.2307  7.5165
+my_ctw_c:llm_typehuman                         0.4320     0.1362  3.1716
+my_ctw_c:llm_typeqwen3-8-2-4t-a95b             2.3589     0.2703  8.7286
+my_ctw_c:llm_typesft-8b                        2.4873     0.2740  9.0782
+opp_ctw_c:llm_typedp_solver                   -4.0597     0.4951 -8.1995
+opp_ctw_c:llm_typegpt-4o-2024-08-06           -0.0402     0.5605 -0.0718
+opp_ctw_c:llm_typegpt-5-6-sol                 -2.0650     0.2518 -8.1998
+opp_ctw_c:llm_typehuman                       -0.5335     0.1269 -4.2038
+opp_ctw_c:llm_typeqwen3-8-2-4t-a95b           -2.3151     0.2887 -8.0184
+opp_ctw_c:llm_typesft-8b                      -2.5697     0.2968 -8.6593
+prob_difference_c:llm_typedp_solver           17.8761     3.7116  4.8163
+prob_difference_c:llm_typegpt-4o-2024-08-06   -2.4774     3.5649 -0.6949
+prob_difference_c:llm_typegpt-5-6-sol          1.4082     3.1119  0.4525
+prob_difference_c:llm_typehuman               -3.3318     1.5193 -2.1930
+prob_difference_c:llm_typeqwen3-8-2-4t-a95b   11.9020     3.9580  3.0071
+prob_difference_c:llm_typesft-8b               2.6465     1.7775  1.4889
+my_ctw_c:opp_ctw_c:llm_typedp_solver          -0.1456     0.0850 -1.7140
+my_ctw_c:opp_ctw_c:llm_typegpt-4o-2024-08-06   0.2418     0.1855  1.3034
+my_ctw_c:opp_ctw_c:llm_typegpt-5-6-sol         0.2189     0.0685  3.1977
+my_ctw_c:opp_ctw_c:llm_typehuman               0.1167     0.0559  2.0871
+my_ctw_c:opp_ctw_c:llm_typeqwen3-8-2-4t-a95b   0.1916     0.0714  2.6842
+my_ctw_c:opp_ctw_c:llm_typesft-8b             -0.2235     0.0730 -3.0594
+                                                           Pr(>|z|)
+(Intercept)                                  0.00000000000693194073
+my_ctw_c                                     0.17089305794081877110
+opp_ctw_c                                    0.49611267955720161904
+prob_difference_c                            0.00185693012511765269
+llm_typedp_solver                            0.00089297516636940204
+llm_typegpt-4o-2024-08-06                    0.00012071667185108291
+llm_typegpt-5-6-sol                          0.00412961769464522885
+llm_typehuman                                0.00094792911394491061
+llm_typeqwen3-8-2-4t-a95b                    0.26376999864708189358
+llm_typesft-8b                               0.00000000050358486481
+opponent_typeoppcost                         0.59255341956539475667
+my_ctw_c:opp_ctw_c                           0.02040087433602027697
+my_ctw_c:llm_typedp_solver                   0.00000000000000014025
+my_ctw_c:llm_typegpt-4o-2024-08-06           0.66512075881005372491
+my_ctw_c:llm_typegpt-5-6-sol                 0.00000000000005628097
+my_ctw_c:llm_typehuman                       0.00151583844970353747
+my_ctw_c:llm_typeqwen3-8-2-4t-a95b           0.00000000000000000258
+my_ctw_c:llm_typesft-8b                      0.00000000000000000011
+opp_ctw_c:llm_typedp_solver                  0.00000000000000024139
+opp_ctw_c:llm_typegpt-4o-2024-08-06          0.94275380268154773677
+opp_ctw_c:llm_typegpt-5-6-sol                0.00000000000000024086
+opp_ctw_c:llm_typehuman                      0.00002624425339658787
+opp_ctw_c:llm_typeqwen3-8-2-4t-a95b          0.00000000000000107088
+opp_ctw_c:llm_typesft-8b                     0.00000000000000000474
+prob_difference_c:llm_typedp_solver          0.00000146238697485432
+prob_difference_c:llm_typegpt-4o-2024-08-06  0.48709532138169764348
+prob_difference_c:llm_typegpt-5-6-sol        0.65089251926765712142
+prob_difference_c:llm_typehuman              0.02830828509571952506
+prob_difference_c:llm_typeqwen3-8-2-4t-a95b  0.00263796147798463828
+prob_difference_c:llm_typesft-8b             0.13651578126515226397
+my_ctw_c:opp_ctw_c:llm_typedp_solver         0.08652653464201150169
+my_ctw_c:opp_ctw_c:llm_typegpt-4o-2024-08-06 0.19244819856939032743
+my_ctw_c:opp_ctw_c:llm_typegpt-5-6-sol       0.00138512352116752346
+my_ctw_c:opp_ctw_c:llm_typehuman             0.03687963662204044729
+my_ctw_c:opp_ctw_c:llm_typeqwen3-8-2-4t-a95b 0.00726977145500385183
+my_ctw_c:opp_ctw_c:llm_typesft-8b            0.00221817027638983961
+
+----- Per-model ΔP(help_opp) and cards-to-win slopes (emtrends, 95% CI) -----
+Evidence, ΔP(help_opp) (prob_difference):
+ llm_type          prob_difference_c.trend   SE  df asymp.LCL asymp.UCL z.ratio
+ base-8b                             3.640 1.17 Inf     1.348      5.93   3.112
+ dp_solver                          21.516 3.52 Inf    14.611     28.42   6.107
+ gpt-4o-2024-08-06                   1.163 3.37 Inf    -5.437      7.76   0.345
+ gpt-5-6-sol                         5.048 2.88 Inf    -0.605     10.70   1.750
+ human                               0.308 0.97 Inf    -1.592      2.21   0.318
+ qwen3-8-2-4t-a95b                  15.542 3.78 Inf     8.130     22.95   4.110
+ sft-8b                              6.287 1.34 Inf     3.661      8.91   4.693
+ p.value
+  0.0019
+ <0.0001
+  0.7298
+  0.0801
+  0.7504
+ <0.0001
+ <0.0001
+
+Results are averaged over the levels of: opponent_type 
+Confidence level used: 0.95 
+
+Own cards-to-win (my_ctw):
+ llm_type          my_ctw_c.trend     SE  df asymp.LCL asymp.UCL z.ratio
+ base-8b                  -0.1252 0.0907 Inf    -0.303    0.0525  -1.381
+ dp_solver                 4.3721 0.5370 Inf     3.320    5.4239   8.147
+ gpt-4o-2024-08-06         0.0864 0.4700 Inf    -0.835    1.0080   0.184
+ gpt-5-6-sol               1.6125 0.2130 Inf     1.196    2.0295   7.579
+ human                     0.3089 0.1020 Inf     0.108    0.5098   3.015
+ qwen3-8-2-4t-a95b         2.2372 0.2550 Inf     1.738    2.7369   8.775
+ sft-8b                    2.3579 0.2580 Inf     1.852    2.8639   9.133
+ p.value
+  0.1672
+ <0.0001
+  0.8543
+ <0.0001
+  0.0026
+ <0.0001
+ <0.0001
+
+Results are averaged over the levels of: opponent_type 
+Confidence level used: 0.95 
+
+Opponent cards-to-win (opp_ctw):
+ llm_type          opp_ctw_c.trend     SE  df asymp.LCL asymp.UCL z.ratio
+ base-8b                    0.0586 0.0837 Inf    -0.105     0.223   0.701
+ dp_solver                 -3.9985 0.4870 Inf    -4.954    -3.043  -8.205
+ gpt-4o-2024-08-06          0.0141 0.5530 Inf    -1.070     1.099   0.025
+ gpt-5-6-sol               -2.0102 0.2380 Inf    -2.476    -1.544  -8.458
+ human                     -0.4770 0.0951 Inf    -0.663    -0.291  -5.015
+ qwen3-8-2-4t-a95b         -2.2599 0.2760 Inf    -2.801    -1.719  -8.184
+ sft-8b                    -2.5071 0.2840 Inf    -3.064    -1.951  -8.829
+ p.value
+  0.4836
+ <0.0001
+  0.9797
+ <0.0001
+ <0.0001
+ <0.0001
+ <0.0001
+
+Results are averaged over the levels of: opponent_type 
+Confidence level used: 0.95 
+
+----- Planned contrast: SFT 8B vs Base 8B (ΔP + cards-to-win slopes) -----
+ΔP(help_opp) slope difference:
+ contrast         estimate   SE  df asymp.LCL asymp.UCL z.ratio p.value
+ sft-8b - base-8b     2.65 1.78 Inf    -0.837      6.13   1.489  0.1365
+
+Results are averaged over the levels of: opponent_type 
+Confidence level used: 0.95 
+
+Own cards-to-win (my_ctw) slope difference:
+ contrast         estimate    SE  df asymp.LCL asymp.UCL z.ratio p.value
+ sft-8b - base-8b     2.48 0.274 Inf      1.95      3.02   9.076 <0.0001
+
+Results are averaged over the levels of: opponent_type 
+Confidence level used: 0.95 
+
+Opponent cards-to-win (opp_ctw) slope difference:
+ contrast         estimate    SE  df asymp.LCL asymp.UCL z.ratio p.value
+ sft-8b - base-8b    -2.57 0.296 Inf     -3.15     -1.99  -8.667 <0.0001
+
+Results are averaged over the levels of: opponent_type 
+Confidence level used: 0.95 
+Saved: plot_combined_neurips.png + .pdf
